@@ -240,6 +240,10 @@ class GuestClient:
                     elif callback_error is None:
                         try:
                             await event_callback(message)
+                        except asyncio.CancelledError:
+                            # Cancellation must reach the Provider's termination path;
+                            # treating it as a sink error can leave the command running.
+                            raise
                         except BaseException as exc:
                             callback_error = exc
                     continue
@@ -411,7 +415,14 @@ class GuestClient:
         return base64.b64decode(data["png_b64"])
 
     async def inject_input(self, actions: Sequence[dict[str, Any]]) -> int:
-        data, _ = await self.call("input", {"actions": list(actions)}, timeout_sec=120)
+        actions = list(actions)
+        # Keep the transport allowance in addition to intentional guest-side waits.
+        wait_ms = sum(
+            500 if action.get("duration_ms") is None else action["duration_ms"]
+            for action in actions
+            if action.get("type") == "wait"
+        )
+        data, _ = await self.call("input", {"actions": actions}, timeout_sec=120 + wait_ms / 1000)
         return int(data.get("applied", 0))
 
     async def close(self) -> None:

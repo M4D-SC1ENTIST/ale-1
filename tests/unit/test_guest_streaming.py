@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import socket
@@ -125,6 +126,59 @@ class FakeTransport:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("actions", "expected_timeout"),
+    [
+        ([{"type": "click"}], 120),
+        ([{"type": "wait", "duration_ms": 0}], 120),
+        ([{"type": "wait", "duration_ms": None}], 120.5),
+        ([{"type": "wait", "duration_ms": 150_000}], 270),
+        ([{"type": "wait", "duration_ms": 300_000}], 420),
+        (
+            [{"type": "wait", "duration_ms": 150_000}, {"type": "wait", "duration_ms": 300_000}],
+            570,
+        ),
+    ],
+)
+async def test_input_timeout_allows_requested_waits(monkeypatch, actions, expected_timeout):
+    timeouts = []
+    wait_for = asyncio.wait_for
+
+    async def observe_timeout(awaitable, *, timeout):
+        timeouts.append(timeout)
+        return await wait_for(awaitable, timeout=timeout)
+
+    monkeypatch.setattr(asyncio, "wait_for", observe_timeout)
+    transport = FakeTransport([{"id": 1, "ok": True, "data": {"applied": len(actions)}}])
+    assert await GuestClient(transport).inject_input(actions) == len(actions)
+    assert timeouts == [expected_timeout]
+
+
+@pytest.mark.asyncio
+async def test_long_input_wait_remains_cancellable():
+    receiving = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    class WaitingTransport(FakeTransport):
+        async def recv(self) -> str:
+            receiving.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.set()
+            raise AssertionError("unreachable")
+
+    task = asyncio.create_task(
+        GuestClient(WaitingTransport([])).inject_input([{"type": "wait", "duration_ms": 300_000}])
+    )
+    await asyncio.wait_for(receiving.wait(), 1)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert cancelled.is_set()
+
+
+@pytest.mark.asyncio
 async def test_host_streams_immediately_and_keeps_a_bounded_preview() -> None:
     block = b"x" * (40 * 1024)
     messages = [
@@ -161,3 +215,24 @@ async def test_host_streams_immediately_and_keeps_a_bounded_preview() -> None:
     with pytest.raises(OutputStreamError, match="disk full"):
         await GuestClient(broken).exec(["demo"], output_sink=fail)
     assert broken.read == 2
+
+
+@pytest.mark.asyncio
+async def test_cancellation_during_output_delivery_reaches_the_provider() -> None:
+    transport = FakeTransport(
+        [
+            {"id": 1, "event": "stdout_chunk", "data": {"b64": "eA=="}},
+            {"id": 1, "ok": True, "data": {"exit_code": 0}},
+        ]
+    )
+    delivering = asyncio.Event()
+
+    async def sink(stream: str, data: bytes) -> None:
+        delivering.set()
+        await asyncio.Event().wait()
+
+    task = asyncio.create_task(GuestClient(transport).exec(["demo"], output_sink=sink))
+    await asyncio.wait_for(delivering.wait(), 1)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
