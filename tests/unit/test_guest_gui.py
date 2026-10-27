@@ -78,3 +78,35 @@ def test_root_calls_the_driver_as_the_account_that_runs_it(
     assert options["env"]["HOME"] == "/home/user" and callable(options["preexec_fn"])
     monkeypatch.setattr(gui.os, "geteuid", lambda: 1000)
     assert gui._as_daemon_owner(str(socket)) == {}  # already that account
+
+
+def test_mouse_actions_without_coordinates_use_current_cursor(monkeypatch):
+    monkeypatch.setattr(gui.sys, "platform", "linux")
+    calls = []
+
+    def call(tool, arguments=None):
+        calls.append((tool, arguments))
+        if tool == "get_cursor_position":
+            return {"x": 80, "y": 30}
+        if tool == "get_screen_size":
+            return {"width": 200, "height": 100}
+        return {}
+
+    monkeypatch.setattr(gui, "_call", call)
+    assert (
+        gui.dispatch_actions(
+            [{"type": "click"}, {"type": "scroll", "direction": "down", "amount": 3}]
+        )
+        == 2
+    )
+    performed = [(name, args) for name, args in calls if name in {"click", "scroll"}]
+    assert [name for name, _ in performed] == ["click", "scroll"]
+    assert all(args["x"] == 80 and args["y"] == 30 for _, args in performed)
+
+
+@pytest.mark.parametrize("duration,seconds", [(None, 0.5), (0, 0), (1250, 1.25)])
+def test_wait_preserves_explicit_duration(monkeypatch, duration, seconds):
+    sleeps = []
+    monkeypatch.setattr(gui.time, "sleep", sleeps.append)
+    gui.dispatch_actions([{"type": "wait", "duration_ms": duration}])
+    assert sleeps == [seconds]

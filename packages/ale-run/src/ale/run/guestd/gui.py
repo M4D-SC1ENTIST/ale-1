@@ -374,6 +374,8 @@ def capture_screen() -> bytes:
 
 def _point(action: dict[str, Any], key: str = "coordinate") -> tuple[int, int]:
     coordinate = action.get(key)
+    if coordinate is None and key == "coordinate":
+        coordinate = cursor_position()
     if not isinstance(coordinate, (list, tuple)) or len(coordinate) != 2:
         raise GuiUnavailable(f"desktop action requires a two-value {key}")
     return _to_pixels(coordinate)
@@ -414,8 +416,7 @@ def dispatch_actions(actions: list[dict[str, Any]]) -> int:
                 },
             )
         elif kind == "scroll":
-            coordinate = action.get("coordinate")
-            x, y = _to_pixels(coordinate) if coordinate else cursor_position()
+            x, y = _point(action)
             _call(
                 "scroll",
                 {
@@ -435,7 +436,8 @@ def dispatch_actions(actions: list[dict[str, Any]]) -> int:
             elif keys:
                 _call("press_key", {"key": keys[0], "scope": "desktop"})
         elif kind == "wait":
-            time.sleep((action.get("duration_ms") or 500) / 1000)
+            duration = action.get("duration_ms")
+            time.sleep((500 if duration is None else duration) / 1000)
         elif kind in {"mouse_down", "mouse_up", "key_down", "key_up"}:
             raise GuiUnavailable(f"cua-driver does not expose the stateful action {kind}")
         else:
