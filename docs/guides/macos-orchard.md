@@ -134,8 +134,9 @@ Supply the named password via your credential mechanism. It is the logged-in Tas
 admin account's password, used for Screen Sharing and the Settings authorization
 sheet; never put it in a TOML or command argument. Declare `[agent].sudo = true`.
 Leave `driver_path` and `socket_path` unset: ALE selects its installed bundle and
-socket. ALE downloads CuaDriver 0.12.6, verifies the release archive checksum and
-installed app signature, and starts it in the Task account. The base is unchanged.
+socket. ALE downloads the Cua Driver release it pins for every platform, verifies the
+archive checksum and installed app signature, and starts it in the Task account. The base
+is unchanged.
 
 Apple Vision OCR is compiled in a temporary Host directory. Permission UI screenshots
 come only from the scoped VNC connection. Missing or all-black frames fail the attempt.
