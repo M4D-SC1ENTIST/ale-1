@@ -19,7 +19,17 @@ def call(name, args):
     return result
 
 
-call("get_desktop_state", {"screenshot_out_file": "/Users/admin/output/before.png"})
+desktop = call("get_desktop_state", {"screenshot_out_file": "/Users/admin/output/before.png"})
+# A window in front does not hold the keyboard until its document is clicked.
+call(
+    "click",
+    {
+        "x": desktop["screenshot_width"] * 2 // 5,
+        "y": desktop["screenshot_height"] // 3,
+        "scope": "desktop",
+    },
+)
+time.sleep(1)
 call("hotkey", {"scope": "desktop", "keys": ["cmd", "a"]})
 call("type_text", {"scope": "desktop", "text": "ALE desktop verified"})
 call("hotkey", {"scope": "desktop", "keys": ["cmd", "s"]})
