@@ -78,9 +78,16 @@ How the install works, and what it costs, is in
 
 ## What a macOS image needs
 
-ALE neither builds nor frames a macOS image: the Provider installs guestd into each VM it
-boots, because macOS images cannot be modified offline. What the image must carry is in the
-[Orchard Provider](../../packages/ale-run/src/ale/run/providers/README.md#orchard).
+A macOS Task may use any Tart image that signs the Task's account in to its desktop
+automatically. ALE adds the framework as it does to a Linux or Windows disk, offline into
+a copy of the image, once per image, framework and account: guestd, a Python of the
+framework's own, since a stock macOS has none recent enough, and Cua Driver with the
+privacy grants macOS otherwise takes only through its settings. The copy is booted once so
+macOS finishes the account's first login, whose one-time notices would otherwise appear in
+every sandbox, and kept as the local image every sandbox starts from. Every macOS
+sandbox the agent works in shows that account's desktop. Elevation for `[agent].sudo` is
+granted or taken away at each boot, as on Windows. What else the image must allow is in
+the [Orchard Provider](../../packages/ale-run/src/ale/run/providers/README.md#orchard).
 
 ## ALE base images
 
@@ -359,7 +366,7 @@ token, unless the Host supplies the existing SMBIOS `ale-sudo` grant. UAC and a 
 desktop session are required; the Provider checks both framework and agent privileges
 before Task execution. A Windows Task image is rebuilt when the framework changes, and a
 direct `vm_image` disk is framed like any other. Linux configures requested
-sudo during image preparation; a macOS image brings its account's grants itself. Grants,
+sudo during image preparation; macOS grants or takes it away at each boot, as Windows does. Grants,
 and their absence, are verified and recorded: a Linux or macOS sandbox is refused when its
 guest service is not root, when a requested grant does not work, or when an agent that did
 not request one is root or can use sudo. ALE does not pre-create
