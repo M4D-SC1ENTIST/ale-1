@@ -81,6 +81,25 @@ def test_root_calls_the_driver_as_the_account_that_runs_it(
     assert gui._as_daemon_owner(str(socket)) == {}  # already that account
 
 
+def test_drag_without_a_start_begins_at_the_cursor(monkeypatch):
+    monkeypatch.setattr(gui.sys, "platform", "linux")
+    calls = []
+
+    def call(tool, arguments=None):
+        calls.append((tool, arguments))
+        if tool == "get_cursor_position":
+            return {"x": 960, "y": 540}
+        if tool == "get_screen_size":
+            return {"width": 1920, "height": 1080}
+        return {}
+
+    monkeypatch.setattr(gui, "_call", call)
+    assert gui.dispatch_actions([{"type": "drag", "to": [750, 750]}]) == 1
+    drag = next(arguments for name, arguments in calls if name == "drag")
+    assert (drag["from_x"], drag["from_y"]) == (960, 540)
+    assert (drag["to_x"], drag["to_y"]) == (1440, 810)
+
+
 def test_mouse_actions_without_coordinates_use_current_cursor(monkeypatch):
     monkeypatch.setattr(gui.sys, "platform", "linux")
     calls = []

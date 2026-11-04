@@ -462,10 +462,7 @@ def dispatch_actions(actions: list[dict[str, Any]]) -> int:
             _call("move_cursor", {"x": x, "y": y, "scope": "desktop"})
         elif kind == "drag":
             end_x, end_y = _point(action, "to")
-            start = action.get("coordinate")
-            start_x, start_y = _to_pixels(start) if start else cursor_position()
-            if not start and sys.platform == "darwin":
-                start_x, start_y = _to_pixels((start_x, start_y))
+            start_x, start_y = _to_pixels(action.get("coordinate") or cursor_position())
             _call(
                 "drag",
                 {
