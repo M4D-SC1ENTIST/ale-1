@@ -305,6 +305,14 @@ class OrchardSandbox(Sandbox):
         payload = [a if isinstance(a, dict) else a.model_dump(mode="json") for a in actions]  # type: ignore[union-attr]
         return await self._client.inject_input(payload)
 
+    async def save_image(self, image: PreparedTaskImage) -> None:
+        """Stop this VM and keep its disk as the local image ``image`` names.
+
+        A sandbox frames that image for its Task's account when it first uses it.
+        """
+        await self._local.shut_down(self._orchard, self._owned)
+        await self._local.save(self._owned, image.runtime_ref)
+
     async def destroy(self) -> None:
         async with self._destroy_lock:
             if self.state is SandboxState.DESTROYED:
@@ -389,6 +397,11 @@ class OrchardProvider(Provider):
     async def prepare_image(self, image: ImageRef | PreparedTaskImage) -> PreparedTaskImage:
         if image.kind is not ImageKind.VM:
             raise ProviderCapabilityError("Orchard only accepts VM images")
+        if isinstance(image, PreparedTaskImage) and image.source != "external-ref":
+            # A Task image ALE built and keeps on the local worker.
+            if image.runtime_ref not in await self._local().local_images():
+                raise ProviderCapabilityError(f"the local image {image.runtime_ref} is missing")
+            return image
         reference = image.runtime_ref if isinstance(image, PreparedTaskImage) else image.reference
         match = _IMAGE.fullmatch(reference)
         if match is None:
@@ -499,6 +512,13 @@ class OrchardProvider(Provider):
     async def create(self, request: SandboxRequest) -> OrchardSandbox:
         # A verifier runs no agent: it needs no desktop, and its account's rights are moot.
         return await self._create(request, agent=request.role is not SandboxRole.VERIFIER)
+
+    async def create_builder(self, request: SandboxRequest) -> OrchardSandbox:
+        """A VM of the framed base for ``build.sh``, which runs as root and needs no agent.
+
+        Nothing is changed for an agent either: the image is kept as the build left it.
+        """
+        return await self._create(request, agent=False)
 
     async def _create(self, request: SandboxRequest, *, agent: bool) -> OrchardSandbox:
         self.accepts(request)
