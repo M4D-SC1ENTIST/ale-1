@@ -146,10 +146,9 @@ mkdir -m 0755 "$mnt/opt/ale"
 ditto "$staging/payload/python" "$mnt/opt/ale/python"
 chown -R 0:0 "$mnt/opt/ale"
 chmod -R go-w "$mnt/opt/ale/python"
-mkdir -m 0700 "$mnt/opt/ale/guestd" "$mnt/opt/ale/bin"
+mkdir -m 0700 "$mnt/opt/ale/guestd"
 cp -P "$staging"/payload/guestd/*.py "$mnt/opt/ale/guestd/"
 chmod 0600 "$mnt"/opt/ale/guestd/*.py
-ln -s /opt/ale/python/bin/python3 "$mnt/opt/ale/bin/python3"
 
 # Cua Driver, signed, where LaunchServices starts it under its own identity.
 tar -xzf "$staging/payload/driver.tar.gz" -C "$staging/driver"
