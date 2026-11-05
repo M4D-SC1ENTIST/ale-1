@@ -53,8 +53,9 @@ def probe_macos_desktop(agent_user: str, driver_path: str, socket_path: str) -> 
     """Capture through the same client as agent tools, as the actual task account.
 
     A socket's owner is a prerequisite, not an attestation of the server process's
-    identity. The framework starts its authorized Driver in this login session at login.
-    This probe neither changes TCC grants nor starts a service in another session.
+    identity. The Provider starts the authorized Driver in this login session as each
+    sandbox boots. This probe neither changes TCC grants nor starts a service in another
+    session.
     """
     import pwd
 
@@ -238,7 +239,8 @@ def _start_server() -> bool:
 
     The image only has to run a desktop: the engine installed Cua Driver, and guestd
     starts it as the agent account with the environment of that account's session, so
-    capture and input reach the screen the agent sees. Windows starts it with the session.
+    capture and input reach the screen the agent sees. Windows starts it with the session,
+    and on macOS the Orchard Provider starts it as each sandbox boots.
     """
     global _server
     if os.name == "nt" or sys.platform == "darwin" or os.environ.get("ALE_CUA_DRIVER_SOCKET"):

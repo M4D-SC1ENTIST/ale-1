@@ -77,8 +77,9 @@ puts its `bin` and `usr/bin` directories on `PATH`. Harnesses use Git Bash to la
 the native Windows CLI packages; WSL is not required. npm installs and release
 binaries stay under the agent's `.local` directory, and the inherited Windows tool
 search path is preserved.
-The built-in `cua-desktop` uses the OS's system Python. A Task's own Skills and MCP
-commands must themselves work on Windows.
+The built-in `cua-desktop` uses the OS's system Python, and on macOS, which has none recent
+enough, the framework's. A Task's own Skills and MCP commands must themselves work on
+Windows.
 
 Every CLI adapter supports local Skills, canonical stdio and Streamable HTTP MCP
 servers, and native resume at its pinned version, except for a limit its
@@ -180,9 +181,9 @@ invocation, launch or resume, appends to `.ale-harness/stdout.log` and
 in `.ale-harness/invocations.jsonl`. Result interpretation sees only the current
 invocation's output, so it cannot reuse the success or session ID of an earlier turn.
 
-The CLI starts from a non-login shell, POSIX `sh` on Linux and macOS, and Git Bash on Windows, with
-the Sandbox's own `PATH` behind the agent's npm prefix. Profile scripts are not sourced,
-so the measured program's environment is the image's declared one.
+The CLI starts from a non-login shell, POSIX `sh` on Linux and macOS and Git Bash on
+Windows, with the Sandbox's own `PATH` behind the agent's npm prefix. Profile scripts are
+not sourced, so the measured program's environment is the image's declared one.
 
 A failed launch retains the process exit code and a bounded, credential-redacted diagnostic
 from native error events and stderr. Stderr warnings must not displace the native failure

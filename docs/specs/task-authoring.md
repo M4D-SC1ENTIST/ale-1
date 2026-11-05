@@ -34,13 +34,13 @@ my-task/
 ```
 
 Required files are `task.toml`, `instruction.md`, and the tests and solution entries for the
-Task OS: `tests/test.sh` and `solution/solve.sh` on Linux and macOS, `test.ps1` and `solve.ps1`
-on Windows. `[environment]` decides what `environment/` builds. A container Task builds
-`environment/Dockerfile` or uses `docker_image`. A Linux VM Task sets `vm = true` to build
-`environment/Dockerfile`, or uses `vm_image`. A Windows Task builds `environment/build.ps1` on
-`vm_base`, or uses `vm_image` alone; a macOS Task does the same with `environment/build.sh`.
-Every image build has `environment/` as its context,
-`setup/` excluded. A Linux image named directly wins over a build definition.
+Task OS: `tests/test.sh` and `solution/solve.sh` on Linux and macOS, `test.ps1` and
+`solve.ps1` on Windows. `[environment]` decides what `environment/` builds. A container Task
+builds `environment/Dockerfile` or uses `docker_image`. A Linux VM Task sets `vm = true` to
+build `environment/Dockerfile`, or uses `vm_image`. A Windows Task builds
+`environment/build.ps1` on `vm_base`, or uses `vm_image` alone; a macOS Task does the same
+with `environment/build.sh`. Every image build has `environment/` as its context, `setup/`
+excluded. A Linux image named directly wins over a build definition.
 
 ## task.toml
 
@@ -118,10 +118,11 @@ env = { CATALOG_TOKEN = "${CATALOG_TOKEN}" }  # the oracle only
 ```
 
 `vm = true` is needed only for a Linux VM built from a Dockerfile: an `os` other than Linux,
-`vm_image` and `vm_base` already mean a VM. `vm_image` and `vm_base` are mutually exclusive; `vm_base`
-requires Windows with `environment/build.ps1` or macOS with `environment/build.sh`. `[agent].workdir` is below the agent's home when
-relative, so a Task need not spell its home per OS. It must be a directory when the agent
-starts; stages keep their fixed directories.
+`vm_image` and `vm_base` already mean a VM. `vm_image` and `vm_base` are mutually exclusive;
+`vm_base` requires Windows with `environment/build.ps1` or macOS with
+`environment/build.sh`. `[agent].workdir` is below the agent's home when relative, so a Task
+need not spell its home per OS. It must be a directory when the agent starts; stages keep
+their fixed directories.
 
 Harbor's other fields fall into two groups. Nothing in ALE replaces multi-step Tasks (`steps`,
 `multi_step_reward_strategy`), compose sidecars (`docker-compose.yaml`, which `ale lint` refuses,
@@ -318,7 +319,8 @@ os = "macos"
 vm_base = "ghcr.io/cirruslabs/macos-tahoe-base:latest"
 ```
 
-`ale prepare TASK` boots the base with ALE's framework installed, copies `environment/`,
+`ale prepare TASK` boots the base with ALE's framework installed for `admin`, the account
+ALE controls the VM through, which the base must therefore sign in, copies `environment/`,
 less `setup/`, into it and runs `bash build.sh` as root with that directory as cwd and
 `ALE_HOME` set to the agent home, as for `build.ps1`, then removes the directory and keeps
 the VM's disk as a local image on the Mac. The same rules as for `build.ps1` apply: finish
@@ -385,8 +387,8 @@ that run; the RunLock records what the run used. See
 ## tests/
 
 `tests/test.sh` (or Windows `tests/test.ps1`) evaluates the final outcome and writes its
-`reward` to `/logs/verifier/reward.json` (Windows `C:\logs\verifier\reward.json`; macOS, whose
-root volume is read-only, `/opt/ale/logs/verifier/reward.json`). Verifier
+`reward` to `/logs/verifier/reward.json` (Windows `C:\logs\verifier\reward.json`; macOS,
+whose root volume is read-only, `/opt/ale/logs/verifier/reward.json`). Verifier
 implementation conventionally lives in `tests/verify.py`. ALE uploads the whole directory to
 its root-only stage directory, not to Harbor's `/tests`, and runs the entry with that
 directory as cwd. Stage code uses ordinary relative paths; solver outputs use literal
