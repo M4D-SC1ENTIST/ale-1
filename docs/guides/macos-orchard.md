@@ -124,7 +124,8 @@ collection and verification.
 For Provider conformance tests, set `ALE_TEST_ORCHARD=1`, `ALE_ORCHARD_TEST_IMAGE` to a
 disposable image reference and `ALE_ORCHARD_TEST_USER` to the account it signs in, other
 than `admin`, then run `uv run pytest tests/conformance/test_provider_orchard.py`. The
-suite creates fresh VMs and checks cleanup.
+suite creates fresh VMs and checks cleanup. The CLI Harness integration tests run in
+macOS VMs as well ([Tests](../../tests/README.md)).
 
 ## Clean up
 
