@@ -22,7 +22,7 @@ my-task/
 ├── environment/               # the machine the agent starts on
 │   ├── Dockerfile             # container or Linux VM image; context environment/ without setup/
 │   ├── build.ps1              # Windows image, on the same context
-│   ├── build.sh               # macOS image, on the same context
+│   ├── build.sh               # macOS image, on the same context; Linux uses the Dockerfile
 │   └── setup/                 # optional per-episode initialization
 │       └── setup.sh           # setup.ps1 on Windows
 ├── tests/                     # verification
