@@ -95,9 +95,7 @@ def test_definition_is_strict_pinned_and_declares_its_evidence(harness: CliHarne
                 r"git:[\w.-]+/[\w.-]+@[0-9a-f]{40}|sha256:[0-9a-f]{64}", harness.integrity()
             )
         )
-        # What a package or installer provides runs on Linux and Windows as it is; on macOS
-        # only an adapter that has been checked there, and declares it, runs.
-        assert {OperatingSystem.LINUX, OperatingSystem.WINDOWS} <= set(harness.supported_os)
+        assert set(harness.supported_os) == set(OperatingSystem)
     assert harness.resume_support is ResumeSupport.NATIVE
     assert harness.logs[0] == LOG_ROOT and len(harness.logs) > 1
 
