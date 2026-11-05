@@ -170,7 +170,7 @@ blob=$(od -An -v -tx1 "$staging/requirement" | tr -d ' \n')
 tcc="Library/Application Support/com.apple.TCC"
 for name in TCC.db TCC.db-journal TCC.db-wal TCC.db-shm; do need "$tcc/$name"; done
 [ -f "$mnt/$tcc/TCC.db" ] || fail "the image has no system privacy database"
-for name in TCC.db TCC.db-wal TCC.db-shm; do
+for name in TCC.db TCC.db-journal TCC.db-wal TCC.db-shm; do
     [ ! -f "$mnt/$tcc/$name" ] || cp "$mnt/$tcc/$name" "$staging/$name"
 done
 values=
