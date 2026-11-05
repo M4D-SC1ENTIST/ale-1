@@ -261,7 +261,11 @@ def macos_task(write_task_repo) -> Task:  # type: ignore[no-untyped-def]
     return load_tasks(folder)[0]
 
 
-def _macos_builder(monkeypatch: pytest.MonkeyPatch, build_exit: int = 0):  # type: ignore[no-untyped-def]
+def _macos_builder(  # type: ignore[no-untyped-def]
+    monkeypatch: pytest.MonkeyPatch,
+    build_exit: int = 0,
+    homes: tuple[str | None, str | None] = ("/Users/admin", "/Users/admin"),
+):
     from ale.run.providers.orchard import OrchardProvider, OrchardSandbox
 
     provider = OrchardProvider(SimpleNamespace())
@@ -277,6 +281,7 @@ def _macos_builder(monkeypatch: pytest.MonkeyPatch, build_exit: int = 0):  # typ
 
     sandbox = AsyncMock(spec=OrchardSandbox)
     sandbox.agent_home = "/Users/admin"
+    sandbox.account_home.side_effect = list(homes)
     sandbox.exec.side_effect = [
         ExecResult(exit_code=build_exit, stderr="build failed" if build_exit else ""),
         ExecResult(exit_code=0),
@@ -318,8 +323,54 @@ async def test_macos_image_is_built_once_on_its_base(
     build, cleanup = sandbox.exec.await_args_list
     assert build.args[0] == ["bash", "build.sh"]
     assert build.kwargs["cwd"] == "/opt/ale/environment"
+    assert build.kwargs["env"] == {"ALE_HOME": "/Users/admin"}
     assert cleanup.args[0] == ["rm", "-rf", "/opt/ale/environment"]
     sandbox.save_image.assert_awaited_once_with(first.image)
+    sandbox.destroy.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_macos_build_gets_the_home_of_the_account_it_creates(
+    write_task_repo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:  # type: ignore[no-untyped-def]
+    import ale.run.task_images as images
+
+    repository = write_task_repo(
+        config={
+            "environment": {"os": "macos", "vm_base": "ghcr.io/acme/macos:latest"},
+            "agent": {"user": "tester", "network_mode": "public"},
+        },
+        dockerfile=None,
+    )
+    folder = repository / "tasks/demo"
+    (folder / "environment").mkdir()
+    (folder / "environment/build.sh").write_text("sysadminctl -addUser tester\n")
+    task = load_tasks(folder)[0]
+    monkeypatch.setattr(images, "cache_root", lambda: tmp_path / "cache")
+    registry, sandbox, requests, _ = _macos_builder(monkeypatch, homes=(None, "/Users/tester"))
+    await prepare_task_image(task, registry)  # type: ignore[arg-type]
+    (request,) = requests
+    assert (request.user, request.sudo) == ("admin", True)
+    sandbox.account_home.assert_awaited_with("tester")
+    build, _ = sandbox.exec.await_args_list
+    assert build.kwargs["env"] == {"ALE_HOME": "/Users/tester"}
+
+
+@pytest.mark.parametrize(
+    ("built", "message"),
+    [(None, r"has no account 'admin'"), ("/Users/elsewhere", r"not ALE_HOME \(/Users/admin\)")],
+)
+@pytest.mark.asyncio
+async def test_macos_build_must_leave_the_account_at_ale_home(
+    macos_task: Task, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, built, message
+) -> None:  # type: ignore[no-untyped-def]
+    import ale.run.task_images as images
+
+    monkeypatch.setattr(images, "cache_root", lambda: tmp_path / "cache")
+    registry, sandbox, _, _ = _macos_builder(monkeypatch, homes=("/Users/admin", built))
+    with pytest.raises(TaskDefinitionError, match=message):
+        await prepare_task_image(macos_task, registry)  # type: ignore[arg-type]
+    sandbox.save_image.assert_not_awaited()
     sandbox.destroy.assert_awaited_once()
 
 

@@ -73,6 +73,10 @@ _GUESTD = (
     "import runpy,sys; sys.path.insert(0,'/opt/ale/guestd'); "
     "runpy.run_path('/opt/ale/guestd/main.py',run_name='__main__')"
 )
+#: Prints the home of the account named by its argument, or nothing when there is none.
+_ACCOUNT_HOME = (
+    "import pwd,sys\ntry: print(pwd.getpwnam(sys.argv[1]).pw_dir)\nexcept KeyError: pass"
+)
 
 # Runs as root in the VM and forwards the fixed Gateway port on its loopback to the Host's
 # Gateway until the VM is deleted. It forks only once it listens, so a port that cannot be
@@ -278,6 +282,13 @@ class OrchardSandbox(Sandbox):
     async def inject_input(self, actions: Sequence[object]) -> int:
         payload = [a if isinstance(a, dict) else a.model_dump(mode="json") for a in actions]  # type: ignore[union-attr]
         return await self._client.inject_input(payload)
+
+    async def account_home(self, user: str) -> str | None:
+        """The home of the account ``user`` in this VM, or None when it has no such account."""
+        result = await self.exec([MACOS_PYTHON, "-I", "-S", "-c", _ACCOUNT_HOME, user])
+        if not result.ok:
+            raise ProviderStartError(f"could not look up the account {user!r}: {result.stderr}")
+        return result.stdout.strip() or None
 
     async def save_image(self, image: PreparedTaskImage) -> None:
         """Stop this VM and keep its disk as the local image ``image`` names.

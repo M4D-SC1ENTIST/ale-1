@@ -85,7 +85,7 @@ The image needs:
 passwordless sudo, or with `false` denies it every command, and ALE also takes it out of the
 `admin` group. `admin` keeps passwordless sudo for ALE itself, so a Task that runs as
 `admin` must declare `sudo = true`; for a Task without it, create and sign in another account in
-`build.sh`: add it with `sysadminctl`, set `autoLoginUser` in
+`build.sh`: add it with `sysadminctl` and its home at `$ALE_HOME`, set `autoLoginUser` in
 `/Library/Preferences/com.apple.loginwindow` and its password in `/etc/kcpassword`, and
 mark the account's Setup Assistant panes seen.
 
@@ -107,8 +107,9 @@ Driver screenshot, clicks, types and saves in TextEdit, and its verifier checks 
 The click matters: a window in front does not hold the keyboard until its document is
 clicked.
 `tests/fixtures/tasks/macos-unprivileged` builds an administrator with passwordless sudo
-on the base and signs it in; with `sudo = false`, its oracle finds the account out of the
-`admin` group and without sudo.
+on the base, with its home and a file in it at `ALE_HOME`, and signs it in; with
+`sudo = false`, its oracle finds the account out of the `admin` group, without sudo, and
+the file its build left.
 
 ## Run and validate
 

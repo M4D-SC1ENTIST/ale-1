@@ -320,12 +320,15 @@ vm_base = "ghcr.io/cirruslabs/macos-tahoe-base:latest"
 
 `ale prepare TASK` boots the base with ALE's framework installed, copies `environment/`,
 less `setup/`, into it and runs `bash build.sh` as root with that directory as cwd and
-`ALE_HOME` set to the build account's home, then removes the directory and keeps the VM's
-disk as a local image on the Mac. The same rules as for `build.ps1` apply: finish within
-`build_timeout_sec`, no reboots, and copy what the image needs out of the build directory.
-ALE frames the result for `[agent].user` when a sandbox first uses it, so `build.sh` may
-create that account; it must then sign the account in automatically and finish its first
-login settings, as the [macOS guide](../guides/macos-orchard.md#choose-an-image) says.
+`ALE_HOME` set to the agent home, as for `build.ps1`, then removes the directory and keeps
+the VM's disk as a local image on the Mac. The same rules as for `build.ps1` apply: finish
+within `build_timeout_sec`, no reboots, and copy what the image needs out of the build
+directory. ALE frames the result for `[agent].user` when a sandbox first uses it, so
+`build.sh` may create that account; `ALE_HOME` is then `/Users/<user>`, the home the build
+must give it, and the build fails if the account is missing or lives elsewhere. Such an
+account must sign in automatically with its first login settings done, as the
+[macOS guide](../guides/macos-orchard.md#choose-an-image) says. As `build.sh` runs as root,
+it sets the owner of what it writes there.
 
 ## environment/setup/
 

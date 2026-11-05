@@ -604,7 +604,9 @@ async def test_terminal_failed_condition_is_not_physical_stop_proof(backend, mon
 
 
 @pytest.mark.asyncio
-async def test_file_contract_and_streamed_upload_with_unprivileged_guestd(backend, tmp_path):
+async def test_file_contract_and_streamed_upload_with_unprivileged_guestd(
+    backend, tmp_path, monkeypatch
+):
     """Exercise real guest protocol locally; neither Orchard nor a VM is started."""
     import hashlib
     import os
@@ -691,6 +693,10 @@ async def test_file_contract_and_streamed_upload_with_unprivileged_guestd(backen
             with pytest.raises(GuestUnreachableError):
                 await op
         assert await sandbox.list_files(str(target / "missing")) == ()
+        monkeypatch.setattr(orchard, "MACOS_PYTHON", sys.executable)
+        me = pwd.getpwuid(os.getuid())
+        assert await sandbox.account_home(me.pw_name) == me.pw_dir
+        assert await sandbox.account_home("ale-no-such-account") is None
         await sandbox.open_egress()
         await sandbox.close_egress()
         assert (await task).ok

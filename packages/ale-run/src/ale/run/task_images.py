@@ -589,12 +589,14 @@ async def _prepare_macos_image(
         if entry.is_symlink():
             raise TaskDefinitionError(f"macOS image inputs cannot be symlinks: {entry}")
     context_identity = _vm_context_identity(context)
+    user = task.spec.image.user
     # build.sh runs as root, in a VM of the base framed for the account ALE controls it
     # through, so it may create the Task's account; a sandbox frames the result for that.
     builder_identity = content_hash(
         {
             "contract": MACOS_BUILD_CONTRACT,
             "framework": macos_framework_identity(user=CONTROL_ACCOUNT),
+            "user": user,
         }
     )
     resources = Resources(cpus=2, memory_mb=4096, storage_mb=task.spec.resources.storage_mb)
@@ -640,7 +642,10 @@ async def _prepare_macos_image(
                 )
                 try:
                     await _build_macos_image(
-                        sandbox, Path(staged) / "context", task.spec.image.build_timeout_sec
+                        sandbox,
+                        Path(staged) / "context",
+                        user=user,
+                        timeout_sec=task.spec.image.build_timeout_sec,
                     )
                     if _vm_context_identity(context) != context_identity:
                         raise TaskDefinitionError("macOS image inputs changed during build")
@@ -652,19 +657,35 @@ async def _prepare_macos_image(
     return image, False
 
 
-async def _build_macos_image(sandbox: OrchardSandbox, context: Path, timeout_sec: float) -> None:
+async def _build_macos_image(
+    sandbox: OrchardSandbox, context: Path, *, user: str, timeout_sec: float
+) -> None:
+    """Run ``build.sh`` with ``ALE_HOME`` set to the home of the Task's account, as on Windows.
+
+    That is the home the base gives the account, or ``/Users/<user>`` for an account the
+    build creates, which must give it that home.
+    """
+    home = await sandbox.account_home(user) or f"/Users/{user}"
     target = "/opt/ale/environment"
     await sandbox.upload_dir(str(context), target)
     result = await sandbox.exec(
         ["bash", "build.sh"],
         cwd=target,
-        env={"ALE_HOME": sandbox.agent_home},
+        env={"ALE_HOME": home},
         timeout_sec=timeout_sec,
     )
     if not result.ok:
         raise TaskDefinitionError(
             f"environment/build.sh failed (exit={result.exit_code}, timeout={result.timed_out}): "
             f"{result.stderr or result.stdout}"
+        )
+    built = await sandbox.account_home(user)
+    if built is None:
+        raise TaskDefinitionError(f"the image environment/build.sh built has no account {user!r}")
+    if built != home:
+        raise TaskDefinitionError(
+            f"environment/build.sh gave the account {user!r} the home {built}, "
+            f"not ALE_HOME ({home})"
         )
     result = await sandbox.exec(["rm", "-rf", target], timeout_sec=60)
     if not result.ok:

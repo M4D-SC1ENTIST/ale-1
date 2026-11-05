@@ -1,1 +1,2 @@
-Record your account's name, groups and whether sudo works in /Users/tester/output/result.txt.
+Record your account's name, groups, whether sudo works and the contents of
+/Users/tester/from-build.txt in /Users/tester/output/result.txt.
