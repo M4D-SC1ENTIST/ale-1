@@ -27,44 +27,47 @@ from ale.run.tools import CUA_DESKTOP_NAME, stage_cua_desktop
 from . import trajectory
 from .settings import AntigravityCliSettings
 
-DEFAULT_CLI_VERSION = "1.4.7"
+DEFAULT_CLI_VERSION = "1.5.20"
 _RELEASE = (
-    "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.4.7-5900205422411776"
+    "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.20-6722198040346624"
 )
-#: Google's 1.4.7 builds, from its updater manifests (`/manifests/<os>_<arch>.json`), which
+#: Google's 1.5.20 builds, from its updater manifests (`/manifests/<os>_<arch>.json`), which
 #: name only the latest build. Linux and macOS ship a tar.gz holding the one executable.
 RELEASE_ASSETS = {
     (OperatingSystem.LINUX, "x86_64"): ReleaseAsset(
         f"{_RELEASE}/linux-x64/cli_linux_x64.tar.gz",
-        "67fd4e70be739b1f8b18f90b511da8cd2a7aef24e888e5837402e025bf7fdbfc",
+        "7a29d559fed896471a846e067023eee84e4bed60654f1dd0c9e00f70671565eb",
         member="antigravity",
-        member_sha256="40349135371a8ed1f1af1e9f8b741de99174ae9fce6380b96c2d1f543480af7a",
+        member_sha256="f4fd2a6b777d25a19f08a48c6959908fd1fbb3bd63d918d4937ae8f925e59b48",
     ),
     (OperatingSystem.LINUX, "aarch64"): ReleaseAsset(
         f"{_RELEASE}/linux-arm/cli_linux_arm64.tar.gz",
-        "b273c791b7647f680598fa1dbdf9c8086bdc42374b2276fa70e900bf8120e1d5",
+        "561694715657ff8d3e790fd723de0a5e8be624e95f8b839f171cbafdf334ab9b",
         member="antigravity",
-        member_sha256="484f6bacb0828a4d6c2768ce94d02a3cc347e72e67572d6b97ab0ff9025474fb",
+        member_sha256="30fad8ef4f3c725f52933c111aaea17c601b9a775873369a6c08ed472cd36b64",
     ),
     (OperatingSystem.WINDOWS, "x86_64"): ReleaseAsset(
         f"{_RELEASE}/windows-x64/cli_windows_x64.exe",
-        "22588b6d5a6f6d2d66091c73dfb9255edc7bdafe9aff9dd20d958ce116496695",
+        "60c16388d756f661f0286eef2a1911bda8d6e4ed82e810eee528803b2fed709d",
     ),
     (OperatingSystem.WINDOWS, "aarch64"): ReleaseAsset(
         f"{_RELEASE}/windows-arm/cli_windows_arm64.exe",
-        "eafcb0ccd9afd60c78983dc7d64d859635bb065bce1bb05817b0422f334d1b1e",
+        "efddd31017646d3249ca9aff33878122076bb3380ce14692055bf2574e2ab13a",
     ),
     (OperatingSystem.MACOS, "aarch64"): ReleaseAsset(
         f"{_RELEASE}/darwin-arm/cli_mac_arm64.tar.gz",
-        "9fed7bfe90cb158ac00b5b2da64dd54af732f7c062259e68ebd060b827fd0d88",
+        "361b26b1425890022e53d38c8ad5744fe769ead87cc1ec81c722f2c8d1ee7d2e",
         member="antigravity",
-        member_sha256="b7a13e53c9f49921692676ef8edc2e60ceb67064c00bc732d9a364ec3ad75b32",
+        member_sha256="5928eb6cde4b8d0bdf40808e5b9ced4769ed1ca3ca9d95e2344678ef0bebbf14",
     ),
 }
 
-#: The Gemini API models agy 1.4.7 offers in API-key mode (`agy models`): the run's model
+#: The Gemini API models agy 1.5.20 offers in API-key mode (`agy models`): the run's model
 #: is what the Gateway sends upstream, agy selects it by its catalog family and effort.
 _MODELS: dict[str, tuple[str, frozenset[str]]] = {
+    "gemini-4-neon": ("gemini-4-neon", frozenset({"low", "medium", "high", "xhigh"})),
+    "gemini-4-carbon": ("gemini-4-carbon", frozenset({"low", "medium", "high"})),
+    "gemini-4-hydrogen": ("gemini-4-hydrogen", frozenset({"low", "medium", "high", "xhigh"})),
     "gemini-4-argon": ("gemini-4-argon", frozenset({"low", "medium", "high"})),
     "gemini-3.8-flash": ("gemini-3.8-flash", frozenset({"low", "medium", "high"})),
     "gemini-3.7-flash": ("gemini-3.7-flash", frozenset({"low", "medium", "high"})),

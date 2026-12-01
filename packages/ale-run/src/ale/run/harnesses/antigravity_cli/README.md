@@ -12,7 +12,7 @@ Gateway, which serves it the `gemini` dialect:
 (OAuth) mode, and with it the Claude and GPT-OSS models agy serves through Google, is not
 used: its backend cannot be redirected to the Gateway.
 
-`agy` is not on npm. Its `release_assets` pin Google's 1.4.7 release by URL and
+`agy` is not on npm. Its `release_assets` pin Google's 1.5.20 release by URL and
 SHA-256: a `tar.gz` holding the single executable `antigravity` on Linux (x86_64 and
 aarch64) and macOS (arm64), whose member is pinned too, and a bare `.exe` on Windows
 (x86_64 and aarch64).
@@ -20,10 +20,11 @@ Google's updater manifest names only the latest build, which is why the URL is p
 `AGY_CLI_DISABLE_AUTO_UPDATE=true` stops the background updater; `1` does not.
 
 The run's model is the Gemini API model the Gateway sends upstream. In API-key mode agy
-selects it by catalog family and effort, so the adapter maps it: `gemini-4-argon`,
-`gemini-3.8-flash`, `gemini-3.7-flash` and `gemini-3.6-flash` take `low`, `medium` or
-`high`; `gemini-3.1-pro-preview` is the family `gemini-3.1-pro` and takes `low` or
-`high`. Any other model, or an effort the family does not offer, fails before launch.
+selects it by catalog family and effort, so the adapter maps it: `gemini-4-neon` and
+`gemini-4-hydrogen` take `low`, `medium`, `high` or `xhigh`; `gemini-4-carbon`,
+`gemini-4-argon`, `gemini-3.8-flash`, `gemini-3.7-flash` and `gemini-3.6-flash` take
+`low`, `medium` or `high`; `gemini-3.1-pro-preview` is the family `gemini-3.1-pro` and
+takes `low` or `high`. Any other model, or an effort the family does not offer, fails before launch.
 What a model takes, images included, comes from that catalog.
 `effort` is the only public setting; `default` omits `--effort`, so agy uses the
 family's own default. agy also asks `gemini-3.1-flash-lite-preview` for a conversation

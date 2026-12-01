@@ -10,4 +10,4 @@ from pydantic import BaseModel, ConfigDict
 class AntigravityCliSettings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    effort: Literal["default", "low", "medium", "high"] = "high"
+    effort: Literal["default", "low", "medium", "high", "xhigh"] = "high"

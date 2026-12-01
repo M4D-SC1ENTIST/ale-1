@@ -50,9 +50,9 @@ def test_settings_are_strict(settings: dict[str, object]) -> None:
 
 
 def test_only_the_pinned_build_is_accepted() -> None:
-    assert AntigravityCliHarness(cli_version="1.4.7").version() == "1.4.7"
-    with pytest.raises(ConfigError, match=r"1\.4\.7 only"):
-        AntigravityCliHarness(cli_version="1.4.6")
+    assert AntigravityCliHarness(cli_version="1.5.20").version() == "1.5.20"
+    with pytest.raises(ConfigError, match=r"1\.5\.20 only"):
+        AntigravityCliHarness(cli_version="1.4.7")
 
 
 def test_release_table_pins_every_official_build() -> None:
@@ -130,7 +130,13 @@ async def test_http_mcp_servers_use_the_native_url_form() -> None:
 
 @pytest.mark.parametrize(
     ("model", "effort"),
-    [("test-model", "high"), ("gemini-3.1-pro", "high"), ("gemini-3.1-pro-preview", "medium")],
+    [
+        ("test-model", "high"),
+        ("gemini-3.1-pro", "high"),
+        ("gemini-3.1-pro-preview", "medium"),
+        ("gemini-4-carbon", "xhigh"),
+        ("gemini-4-argon", "xhigh"),
+    ],
 )
 async def test_models_and_efforts_outside_the_native_catalog_fail_before_launch(
     model: str, effort: str
@@ -142,6 +148,29 @@ async def test_models_and_efforts_outside_the_native_catalog_fail_before_launch(
             session(model=model),
             EffectiveAgentResources(),
         )
+
+
+@pytest.mark.parametrize(
+    ("model", "effort"),
+    [
+        ("gemini-4-neon", "high"),
+        ("gemini-4-neon", "xhigh"),
+        ("gemini-4-carbon", "high"),
+        ("gemini-4-hydrogen", "xhigh"),
+        ("gemini-4-neon", "default"),
+    ],
+)
+async def test_the_newer_families_launch_by_family_and_effort(model: str, effort: str) -> None:
+    harness = AntigravityCliHarness(settings={"effort": effort})
+    harness._check_model(model)
+    command = await harness.prepare_command(
+        "/home/agent/.ale-harness/prompt.md",
+        FakeSandbox(),  # type: ignore[arg-type]
+        session(model=model),
+        native_session_id=None,
+    )
+    assert f"--model {model}" in command.script
+    assert (f"--effort {effort}" in command.script) is (effort != "default")
 
 
 @pytest.mark.parametrize("native_session_id", [None, ROOT])
@@ -313,7 +342,7 @@ def _logs(
         instruction="unused: the invocation record names the prompt",
         logs_dir=logs,
         model=MODEL,
-        agent_version="1.4.7",
+        agent_version="1.5.20",
         blobs=BlobStore(tmp_path / "blobs"),
     )
 
