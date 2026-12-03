@@ -564,6 +564,42 @@ async def test_codex_subscription_launch_drops_api_credentials() -> None:
     assert "unset OPENAI_API_KEY OPENAI_BASE_URL CODEX_ACCESS_TOKEN" in sandbox.commands[-1][2]
 
 
+@pytest.mark.parametrize("open_network", [False, True])
+async def test_codex_hosted_web_search_follows_the_setting_and_the_task_network(
+    tmp_path: Path, open_network: bool
+) -> None:
+    """Codex 0.146.0 sends OpenAI's hosted web_search unless its own config turns it off."""
+    import tomllib
+
+    current = session(provider_web_tools=open_network)
+    effective = resources(tmp_path)
+
+    for settings, mode in (({"web_search": False}, "disabled"), ({}, "live")):
+        sandbox = FakeSandbox()
+        harness = CodexCliHarness(settings=settings)
+        await harness.install_resources(sandbox, current, effective)  # type: ignore[arg-type]
+        rendered = sandbox.files["/home/agent/.codex-ale/config.toml"].decode()
+        expected = mode if open_network else "disabled"
+        # A top-level key: written below a table header it would be that table's and do nothing.
+        assert tomllib.loads(rendered)["web_search"] == expected
+        assert rendered.count("web_search = ") == 1
+
+        prepared = await harness.prepare_command(
+            "/home/agent/.ale-harness/prompt.md", sandbox, current, native_session_id=None
+        )
+        # `codex exec` rejects --search; the config alone decides.
+        assert "--search" not in prepared.script
+
+
+def test_codex_preset_names_the_web_search_setting() -> None:
+    import tomllib
+
+    preset = tomllib.loads((PRESET_DIR / "codex-cli.toml").read_text())
+    assert preset["agent"]["settings"]["web_search"] is True
+    assert CodexCliHarness().settings.web_search is True
+    assert CodexCliHarness(settings={"web_search": False}).settings.web_search is False
+
+
 async def test_grok_subscription_launch_uses_gateway_and_requested_model() -> None:
     sandbox = FakeSandbox()
     sandbox.native_stdout = b'{"type":"end","sessionId":"session-1"}\n'
